@@ -1,0 +1,10 @@
+bin/
+web/node_modules/
+web/dist/
+music.db
+_db/
+*.exe
+.env
+.env.*
+.git/
+

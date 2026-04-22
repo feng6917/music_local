@@ -1,0 +1,34 @@
+services:
+  music_local_server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    image: music_local_server:latest
+    environment:
+      MUSIC_ADDR: ":8787"
+      MUSIC_DATA_DIR: "/data"
+      MUSIC_DB_PATH: "/db/music.db"
+      # 如果你希望 Go 同时托管 web/dist，可改为 /web/dist 并在此容器挂载 web 构建产物
+      MUSIC_WEB_DIST: "/web/dist"
+      # 生产必须设置
+      MUSIC_JWT_SECRET: "change-me-in-prod"
+      # 前后端分离时可以不用 CORS（走 Nginx 同域反代）；这里留空即可
+      MUSIC_CORS_ORIGIN: ""
+    volumes:
+      - ./data:/data
+      - ./_db:/db
+    ports:
+      - "8787:8787"
+    restart: unless-stopped
+
+  music_local_web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile.web
+    image: music_local_web:latest
+    depends_on:
+      - music_local_server
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+

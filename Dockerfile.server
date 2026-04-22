@@ -1,0 +1,39 @@
+FROM golang:1.23 AS build
+WORKDIR /src
+
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+ARG NO_PROXY
+ENV http_proxy=${HTTP_PROXY}
+ENV https_proxy=${HTTPS_PROXY}
+ENV no_proxy=${NO_PROXY}
+
+ARG GOPROXY="https://proxy.golang.org,direct"
+ENV GOPROXY=${GOPROXY}
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY cmd ./cmd
+COPY internal ./internal
+
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/music_local ./cmd/server
+
+FROM alpine:3.20
+WORKDIR /app
+
+ENV MUSIC_ADDR=":8787"
+ENV MUSIC_DATA_DIR="/data"
+ENV MUSIC_DB_PATH="/db/music.db"
+ENV MUSIC_WEB_DIST="/web/dist"
+
+COPY --from=build /out/music_local /app/music_local
+
+RUN mkdir -p /data /db /web/dist \
+  && chmod 777 /data /db /web /web/dist
+
+VOLUME ["/data", "/db"]
+EXPOSE 8787
+
+ENTRYPOINT ["/app/music_local"]
+
